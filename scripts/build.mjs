@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 const root = new URL('../', import.meta.url)
 await mkdir(new URL('lib/', root), { recursive: true })
 await build({ entryPoints: [new URL('src/index.mjs', root).pathname.replace(/^\/([A-Z]:)/, '$1')], outfile: new URL('lib/index.js', root).pathname.replace(/^\/([A-Z]:)/, '$1'), bundle: true, format: 'esm', platform: 'node', target: 'node22', external: ['@deepseek-ai/*'] })
+await build({ entryPoints: [new URL('src/client/audio.ts', root).pathname.replace(/^\/([A-Z]:)/, '$1')], outfile: new URL('lib/capture.js', root).pathname.replace(/^\/([A-Z]:)/, '$1'), bundle: true, format: 'esm', platform: 'browser', target: 'es2022' })
 const result = await build({ entryPoints: [new URL('src/client/index.ts', root).pathname.replace(/^\/([A-Z]:)/, '$1')], bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', jsx: 'automatic', write: false, outdir: new URL('lib/', root).pathname.replace(/^\/([A-Z]:)/, '$1'), loader: { '.css': 'local-css' }, external: ['react', 'react/jsx-runtime', '@deepseek-ai/dsh-*'] })
 const js = result.outputFiles.find(file => file.path.endsWith('.js')), css = result.outputFiles.find(file => file.path.endsWith('.css'))
 if (!js || !css) throw new Error('Missing speech enhancement client artifacts')

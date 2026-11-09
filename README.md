@@ -24,6 +24,8 @@
 
 公开接入点：`conversation.input.activity`（优先级 -100 的替换）、`plugins.bundle.config`（本插件设置）与 `conversation.session.header.actions`（当前会话朗读）。插件卸载撤销注册并等待录音、资源与远端观察释放。
 
+`dsh-speech-service/capture` 导出 `Recording`、`RecordingError`、`encodeWave` 和 `audioBase64`，供桌面语音宿主复用浏览器录音及 WAV 编码。调用方负责权限触发、时长控制、识别请求和释放录音资源。
+
 ## 开发
 
 `npm install --ignore-scripts --legacy-peer-deps`，然后 `npm run build`。源码不依赖官方私有组件；维护的录音界面基于 MIT 代码，来源见 THIRD_PARTY_NOTICES.md。DSH 当前支持范围为 0.2.1-alpha.1 至 0.3.0 之前；发布包含 lib 产物，不要求安装端构建。

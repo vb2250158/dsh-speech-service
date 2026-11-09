@@ -7,6 +7,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./capture": "./lib/capture.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
