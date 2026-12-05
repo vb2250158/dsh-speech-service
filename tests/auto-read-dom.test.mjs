@@ -32,12 +32,12 @@ test('real React reads each new reply once, queues playback, and cancels late au
     vm.runInNewContext(source + '\nglobalThis.Component = RabiAutoSpeech', context)
     const root = createRoot(dom.window.document.getElementById('root'))
     const reply = seq => ({ kind: 'assistant', seq, messageId: `reply-${seq}`, blocks: [{ kind: 'text', text: `Reply ${seq}` }, { kind: 'reasoning', text: 'Private' }] })
-    let nodes = [reply(1)], enabled = true, sessionId = 'session-one'
+    let nodes = [reply(1)], enabled = true, sessionId = 'session-one', model = ''
     const render = async () => {
       await act(async () => {
         root.render(React.createElement(context.Component, { key: sessionId, sessionId,
           useTrajectory: select => select({ eventNodes: nodes }), useSession: select => select({ openState: 'open' }),
-          useRabiAutoRead: select => select(enabled), t: key => key }))
+          useRabiAutoRead: select => select(enabled), getModel: () => model, t: key => key }))
         await new Promise(resolve => setImmediate(resolve))
       })
     }
@@ -48,14 +48,17 @@ test('real React reads each new reply once, queues playback, and cancels late au
       await render()
       assert.equal(calls.length, 1)
       assert.equal(JSON.parse(calls[0].body).text, 'Reply 2')
+    assert.equal(JSON.parse(calls[0].body).model, undefined)
       assert.equal(audios[0].paused, false)
       await render()
       assert.equal(calls.length, 1)
       nodes = [...nodes, reply(3)]
       await render()
       assert.equal(calls.length, 1, 'next reply waits while the first plays')
+    model = 'rabi/selected-model'
       await act(async () => { audios[0].onended(); await new Promise(resolve => setImmediate(resolve)) })
       assert.equal(calls.length, 2)
+    assert.equal(JSON.parse(calls[1].body).model, model)
       assert.equal(audios[0].paused, true)
       assert.equal(audios[1].paused, false)
       enabled = false

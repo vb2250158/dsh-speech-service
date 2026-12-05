@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LocalModel } from './preferences.ts'
 import { ModelSchema } from '../settings.mjs'
 import { NS } from './locales.ts'

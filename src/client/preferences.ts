@@ -19,6 +19,7 @@ export interface Preferences {
   silenceDetection: boolean
   autoSend: boolean
   autoRead: boolean
+  playbackModel: string
   silenceThreshold: number
   silenceDurationMs: number
   models: LocalModel[]
@@ -38,7 +39,7 @@ export function preferencesForm(form: ConfigForm<Preferences>, mirror: ReturnTyp
       previousForm = base; previousMirror = document
       snapshot = { ...base }
       const section = document.view?.namespaces.find(entry => entry.ns === 'dsh-speech-service')
-      if (base.mode !== 'memory' && section?.value !== undefined) {
+      if (!('mode' in base && base.mode === 'memory') && section?.value !== undefined) {
         try { snapshot.value = SettingsSchema(section.value); snapshot.status = 'ready' }
         catch (_invalidSettings) { snapshot.value = undefined; snapshot.status = 'unavailable' }
       }

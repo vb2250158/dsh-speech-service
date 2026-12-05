@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SpeechCatalog } from '@deepseek-ai/dsh-experimental-api-speech-to-text/types'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { Preferences } from './preferences.ts'

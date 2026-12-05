@@ -5,7 +5,7 @@ import { LlmAdapter, type GenerateOptions, type StreamChunk } from '@deepseek-ai
 import type {} from '@deepseek-ai/dsh-experimental-speech-to-text'
 import { fileURLToPath } from 'node:url'
 import { launchWebScaffold } from './scaffold.ts'
-import { connectFreshWorkspaceZh, ZH_BROWSER_LOCALE } from './support.ts'
+import { connectFreshWorkspaceZh, openSettings, saveFailureShot, writeComposerDraft, ZH_BROWSER_LOCALE } from './support.ts'
 
 class ReadbackAdapter extends LlmAdapter {
   async listModels(provider: string) { return [{ provider, id: 'reply', name: 'Readback reply' }] }
@@ -29,12 +29,12 @@ function wave(): Buffer {
 
 it('built plugin observes saved preference, plays a new reply, and ignores replayed history', async () => {
   const scaffold = await launchWebScaffold({
-    extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)), process.env.DSH_SPEECH_PLUGIN_ROOT! + '/tests/readback.overlay.yml'],
-    profile: { packages: [{ dir: process.env.DSH_RABI_PLUGIN_ROOT!, enabled: true }, { dir: process.env.DSH_SPEECH_PLUGIN_ROOT!, enabled: true }],
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    profile: { packages: [{ dir: process.env.DSH_SPEECH_PLUGIN_ROOT!, enabled: true }],
       bundles: ['@deepseek-ai/dsh-experimental-voice-input-bundle'] },
   })
   const browser = await chromium.launch()
-  const requests: string[] = []
+  const requests: { text: string; model?: string }[] = []
   try {
     scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter(['readback-test'], new ReadbackAdapter()))
     await scaffold.ctx.agentDefaultModel.saveSelection({ provider: 'readback-test', model: 'reply' })
@@ -44,33 +44,76 @@ it('built plugin observes saved preference, plays a new reply, and ignores repla
         audio.addEventListener('play', () => window.__readTest.played++);
         audio.addEventListener('ended', () => window.__readTest.ended++); return audio; };`)
     await page.route('**/rabiroute/speech', async route => {
-      requests.push(route.request().postDataJSON().text)
+      if (route.request().method() === 'GET') {
+        await route.fulfill({ json: { ok: true, models: [{ id: 'rabi/testing', name: '测试朗读模型' }] } })
+        return
+      }
+      requests.push(route.request().postDataJSON())
       await route.fulfill({ status: 200, contentType: 'audio/wav', body: wave() })
     })
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
-    const scripts: import('playwright').Response[] = []
-    page.on('response', response => { if (response.request().resourceType() === 'script' && response.url().includes('/plugins/')) scripts.push(response) })
     await page.goto(scaffold.authenticatedUrl)
     await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
-    const bundled = await Promise.all(scripts.map(async response => ({ status: response.status(), code: await response.text() })))
-    expect(bundled.some(response => response.status === 200 && response.code.includes('speech-service-auto-read'))).toBe(true)
-    const input = page.locator('[data-composer-input]').first()
-    await input.fill('测试自动朗读')
+    const gear = page.getByRole('button', { name: '打开语音设置', exact: true })
+    await openSettings(page, 'zh')
+    const settings = page.getByRole('dialog', { name: '设置', exact: true })
+    await settings.getByRole('button', { name: '语音', exact: true }).click()
+    const autoRead = settings.getByRole('switch', { name: '自动朗读回复', exact: true })
+    await autoRead.click()
+    await expect.poll(() => autoRead.isEnabled()).toBe(true)
+    await expect.poll(() => autoRead.getAttribute('aria-checked')).toBe('true')
+    const model = settings.getByRole('button', { name: '朗读模型', exact: true })
+    await expect.poll(() => model.textContent()).toContain('跟随 Rabi 默认模型')
+    await settings.getByText('正在读取 Rabi 语音模型…', { exact: true }).waitFor({ state: 'hidden' })
+    await model.click()
+    const modelWrite = page.waitForResponse(response => new URL(response.url()).pathname === '/api/settings/mutate')
+    await page.getByRole('menuitem', { name: '测试朗读模型', exact: true }).click()
+    const writeResult = (await (await modelWrite).json()).result
+    expect(writeResult.ok, JSON.stringify(writeResult.error)).toBe(true)
+    await expect.poll(() => model.isEnabled()).toBe(true)
+    await expect.poll(() => model.textContent()).toContain('测试朗读模型')
+    await settings.getByRole('button', { name: '关闭', exact: true }).last().click()
+    await settings.waitFor({ state: 'hidden' })
+    const input = page.locator('[data-composer-input][contenteditable="true"]').last()
+    await writeComposerDraft(page, input, 'Test automatic playback')
+    await expect.poll(() => input.innerText()).toContain('automatic playback')
     await input.press('Enter')
-    await expect.poll(() => page.getByText('朗读测试完成', { exact: true }).count()).toBeGreaterThan(0)
+    await page.getByText('朗读测试完成', { exact: true }).first().waitFor({ timeout: 15000 })
+    await gear.waitFor()
+    expect((await gear.locator('svg').boundingBox())?.width).toBeGreaterThanOrEqual(14)
+    const clientUrl = await page.evaluate(() => performance.getEntriesByType('resource')
+      .find(entry => entry.name.includes('dsh-speech-service/client.js'))?.name)
+    expect(clientUrl).toBeDefined()
+    const client = await page.request.get(clientUrl!)
+    expect(client.ok()).toBe(true)
+    expect(await client.text()).toContain('openVoiceSettings')
     await expect.poll(() => requests.length, { timeout: 15000 }).toBe(1)
-    expect(requests).toEqual(['朗读测试完成'])
+    expect(requests.map(({ text, model }) => ({ text, model }))).toEqual([{ text: '朗读测试完成', model: 'rabi/testing' }])
     await expect.poll(() => page.evaluate('window.__readTest.played')).toBe(1)
     await expect.poll(() => page.evaluate('window.__readTest.ended')).toBe(1)
     await page.reload()
     await input.waitFor()
     expect(await page.evaluate('window.__readTest.played')).toBe(0)
     expect(requests.length).toBe(1)
-    await input.fill('再测试一轮')
+    await writeComposerDraft(page, input, 'Test playback again')
     await input.press('Enter')
     await expect.poll(() => requests.length, { timeout: 15000 }).toBe(2)
+    expect(requests[1]?.model).toBe('rabi/testing')
     await expect.poll(() => page.evaluate('window.__readTest.ended')).toBe(1)
+    await gear.click()
+    const voice = page.locator('[data-speech-enhancement-settings]')
+    await expect.poll(() => voice.getByRole('button', { name: '朗读模型', exact: true }).textContent()).toContain('测试朗读模型')
+    const toggle = voice.getByRole('switch', { name: '自动朗读回复', exact: true })
+    await toggle.click()
+    await expect.poll(() => toggle.isEnabled()).toBe(true)
+    await page.reload()
+    await openSettings(page, 'zh')
+    await settings.getByRole('button', { name: '语音', exact: true }).click()
+    await expect.poll(() => settings.getByRole('switch', { name: '自动朗读回复', exact: true }).getAttribute('aria-checked')).toBe('false')
     expect(errors).toEqual([])
+  } catch (error) {
+    for (const page of browser.contexts().flatMap(context => context.pages())) await saveFailureShot(page, 'speech-service-readback')
+    throw error
   } finally { await browser.close(); await scaffold.close() }
 })

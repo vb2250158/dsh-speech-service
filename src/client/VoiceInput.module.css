@@ -1,5 +1,11 @@
 .trigger { width: 28px; padding: 0; flex: none; }
 .triggerAnchor { display: inline-flex; flex: none; }
+.readbackToolbar { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.readbackToolbar .readbackSettings { width: 24px; height: 24px; min-height: 24px; padding: 0; flex: none; }
+.playbackSettings { display: grid; gap: 8px; min-width: 0; padding-block-end: 12px; border-block-end: 0.5px solid var(--dsw-alias-border-l1); }
+.playbackSettings p { color: var(--dsw-alias-label-secondary); }
+.playbackRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.playbackModelLabel { max-inline-size: min(18rem, 48vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .captureRow { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 34px; }
 .roundButton { width: 32px; height: 32px; padding: 0; border-radius: 50%; corner-shape: round; flex: none; background: var(--dsw-specific-selector); }
 .roundButton:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-solid); }

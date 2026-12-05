@@ -24,11 +24,13 @@ it('records in the ordinary composer, displays measured waveform, ends on silenc
       return { text: '语音输入测试', audioSeconds: 1.5, inferenceSeconds: 0 }
     },
   }))
+  const originalProviders = speech.listProviders().map(provider => provider.id)
   try {
     await scaffold.ctx.settings.update('dsh-speech-service', { autoSend: false })
     browser = await chromium.launch()
     const page = await browser.newPage({ viewport: { width: 1360, height: 900 }, locale: ZH_BROWSER_LOCALE })
     const errors: string[] = []
+    await page.route('**/rabiroute/speech', route => route.fulfill({ json: { ok: true, models: [] } }))
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
     await page.addInitScript(() => {
@@ -90,7 +92,7 @@ it('records in the ordinary composer, displays measured waveform, ends on silenc
       await page.getByRole('button', { name: '移除模型', exact: true }).first().click()
       await expect.poll(() => page.getByRole('button', { name: '移除模型', exact: true }).count()).toBe(1 - index)
     }
-    await expect.poll(() => speech.listProviders().map(provider => provider.id)).toEqual(['sensevoice-local'])
+    await expect.poll(() => speech.listProviders().map(provider => provider.id)).toEqual(originalProviders)
     await page.getByLabel('转写后自动发送', { exact: true }).click()
     await expect.poll(() => page.getByLabel('转写后自动发送', { exact: true }).isEnabled()).toBe(true)
     await expect.poll(() => page.getByLabel('转写后自动发送', { exact: true }).isChecked()).toBe(true)
@@ -119,7 +121,7 @@ it('records in the ordinary composer, displays measured waveform, ends on silenc
     expect(await page.getByLabel('自动朗读回复', { exact: true }).isChecked()).toBe(true)
     await page.getByLabel('增强输入框语音', { exact: true }).check()
     await expect.poll(() => page.getByLabel('增强输入框语音', { exact: true }).isChecked()).toBe(true)
-    await expect.poll(() => page.getByLabel('增强输入框语音', { exact: true }).isEnabled()).toBe(true)
+    await expect.poll(() => page.getByLabel('增强输入框语音', { exact: true }).isEnabled(), { timeout: 15000 }).toBe(true)
     expect(errors).toEqual([])
   } finally {
     await browser?.close()

@@ -2,8 +2,8 @@ import * as React from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 
 export const rabiSpeechLocales = {
-  zh: { play: '朗读回复', busy: '生成中', pause: '暂停', resume: '播放', seek: '播放进度', failed: '生成失败，请重试', offline: 'Rabi TTS 服务未开启', 'no-default': 'Rabi 未配置默认 TTS', 'bad-request': '回复为空或超过 10000 字符', unreachable: '无法连接 Rabi', rejected: 'Rabi 拒绝了生成请求', playback: '无法播放音频，请重试播放', upgrade: '请重启 DSH 以加载新版语音服务' },
-  en: { play: 'Read reply aloud', busy: 'Generating', pause: 'Pause', resume: 'Play', seek: 'Playback position', failed: 'Generation failed. Retry.', offline: 'Rabi TTS is offline', 'no-default': 'No default TTS configured in Rabi', 'bad-request': 'Reply is empty or exceeds 10000 characters', unreachable: 'Cannot connect to Rabi', rejected: 'Rabi rejected synthesis', playback: 'Unable to play audio. Try playing again.', upgrade: 'Restart DSH to load the updated speech service' },
+  zh: { play: '朗读回复', busy: '生成中', pause: '暂停', resume: '播放', seek: '播放进度', failed: '生成失败，请重试', offline: 'Rabi TTS 服务未开启', 'no-default': 'Rabi 未配置默认 TTS', 'model-unavailable': '已选朗读模型不可用，请到语音设置重新选择', 'bad-request': '回复为空或超过 10000 字符', unreachable: '无法连接 Rabi', rejected: 'Rabi 拒绝了生成请求', playback: '无法播放音频，请重试播放', upgrade: '请重启 DSH 以加载新版语音服务' },
+  en: { play: 'Read reply aloud', busy: 'Generating', pause: 'Pause', resume: 'Play', seek: 'Playback position', failed: 'Generation failed. Retry.', offline: 'Rabi TTS is offline', 'no-default': 'No default TTS configured in Rabi', 'model-unavailable': 'The saved read-aloud model is unavailable. Choose another model in Voice settings.', 'bad-request': 'Reply is empty or exceeds 10000 characters', unreachable: 'Cannot connect to Rabi', rejected: 'Rabi rejected synthesis', playback: 'Unable to play audio. Try playing again.', upgrade: 'Restart DSH to load the updated speech service' },
 }
 
 /** Extract only the clicked reply body, never reasoning or tool calls. */
@@ -18,7 +18,7 @@ export function speechTime(seconds) {
 }
 
 /** Compact browser player; synthesis and voice defaults remain owned by Rabi. */
-export function RabiSpeechAction({ sessionId, messageId, useTrajectory, t, autoPlay = false, onFinished }) {
+export function RabiSpeechAction({ sessionId, messageId, useTrajectory, t, autoPlay = false, onFinished, getModel }) {
   const text = useTrajectory(snapshot => rabiReplyText(snapshot, messageId))
   const [busy, setBusy] = React.useState(false)
   const [notice, setNotice] = React.useState(null)
@@ -59,7 +59,8 @@ export function RabiSpeechAction({ sessionId, messageId, useTrajectory, t, autoP
     pending.current = controller
     setBusy(true); setNotice(null)
     try {
-      const response = await fetch('/rabiroute/speech', { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, sessionId }) })
+      const model = getModel?.()
+      const response = await fetch('/rabiroute/speech', { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, sessionId, model: model || undefined }) })
       if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/wav')) {
         const result = await response.json()
         throw new Error(result.ok ? t('upgrade') : `${t(result.reason in rabiSpeechLocales.en ? result.reason : 'failed')}${result.message ? `: ${result.message}` : ''}`)

@@ -1,5 +1,5 @@
 /** Locale-owned copy for experimental voice input. */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 /** Dictionary namespace for every voice control. */
 export const NS = 'speech-service-enhancement'
 
@@ -23,7 +23,15 @@ export const zh = {
   autoSend: '转写后自动发送',
   autoSendHelp: '开启后发送输入框中的内容；关闭后仅填入文字，供你修改。',
   autoRead: '自动朗读回复',
-  autoReadHelp: '通过已启用的朗读插件播放新回复正文，需要可用的语音合成服务。历史回复不会自动朗读。',
+  autoReadHelp: '开启后自动播放当前会话的新回复。',
+  voiceSettings: '语音',
+  openVoiceSettings: '打开语音设置',
+  playbackModel: '朗读模型',
+  playbackDefault: '跟随 Rabi 默认模型',
+  playbackModelsLoading: '正在读取 Rabi 语音模型…',
+  playbackModelsFailed: '无法读取 Rabi 语音模型',
+  playbackModelsRetry: '重试',
+  playbackModelUnavailable: '已选模型不可用，请重新选择',
   silenceThreshold: '声音阈值（RMS）',
   silenceDurationMs: '静音收尾（毫秒）',
   silenceHelp: '开始说话后，声音持续低于阈值达到设定时长，就自动结束录音并转写。默认 1 秒。',
@@ -141,7 +149,15 @@ export const en: Record<VoiceKey, string> = {
   autoSend: 'Send automatically after transcription',
   autoSendHelp: 'When enabled, sends the composer contents; otherwise inserts text for editing.',
   autoRead: 'Read replies automatically',
-  autoReadHelp: 'Uses an enabled reply reader with an available speech synthesis service. Historical replies are not read automatically.',
+  autoReadHelp: 'Play new replies in the current conversation.',
+  voiceSettings: 'Voice',
+  openVoiceSettings: 'Open voice settings',
+  playbackModel: 'Read-aloud model',
+  playbackDefault: 'Use the Rabi default',
+  playbackModelsLoading: 'Loading Rabi speech models…',
+  playbackModelsFailed: 'Could not load Rabi speech models',
+  playbackModelsRetry: 'Retry',
+  playbackModelUnavailable: 'The saved model is unavailable. Choose another model.',
   silenceThreshold: 'Speech threshold (RMS)',
   silenceDurationMs: 'Trailing silence (ms)',
   silenceHelp: 'After speech begins, audio below the threshold for this interval ends recording and transcribes. Default: 1 second.',
@@ -236,7 +252,7 @@ export const en: Record<VoiceKey, string> = {
   tooLarge: 'The recording exceeds the service limit. Try a shorter recording.',
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Experimental microphone and transcription controls. */
     'speech-service-enhancement': VoiceKey

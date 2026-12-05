@@ -1,6 +1,6 @@
 {
   "name": "dsh-speech-service",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Removable speech enhancements for the upstream DSH voice input",
   "type": "module",
   "main": "lib/index.js",

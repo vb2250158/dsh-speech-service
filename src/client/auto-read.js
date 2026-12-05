@@ -21,7 +21,7 @@ export function createRabiReplyGate() {
 }
 
 /** Read new replies serially in the active Session; unmount stops synthesis and playback. */
-export function RabiAutoSpeech({ sessionId, useTrajectory, useSession, useRabiAutoRead, t }) {
+export function RabiAutoSpeech({ sessionId, useTrajectory, useSession, useRabiAutoRead, getModel, t }) {
   const snapshot = useTrajectory(value => value)
   const ready = useSession(value => value.openState === 'open')
   const enabled = useRabiAutoRead(value => value)
@@ -42,7 +42,7 @@ export function RabiAutoSpeech({ sessionId, useTrajectory, useSession, useRabiAu
   const messageId = queue[0]
   if (!enabled || !ready || !visible || !messageId) return null
   return React.createElement(RabiSpeechAction, {
-    key: `${sessionId}:${messageId}`, sessionId, messageId, useTrajectory, t, autoPlay: true,
+    key: `${sessionId}:${messageId}`, sessionId, messageId, useTrajectory, t, autoPlay: true, getModel,
     onFinished: () => setQueue(current => current.filter(id => id !== messageId)),
   })
 }

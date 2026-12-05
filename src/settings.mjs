@@ -23,6 +23,7 @@ export const SettingsSchema = z.object({
   silenceDetection: z.boolean().default(true),
   autoSend: z.boolean().default(true),
   autoRead: z.boolean().default(false),
+  playbackModel: z.string().max(256).default(''),
   silenceThreshold: z.number().min(0.001).max(1).default(0.01),
   silenceDurationMs: z.number().step(1).min(200).max(10000).default(1000),
   models: ModelsSchema,

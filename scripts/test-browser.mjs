@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 const source = process.env.DSH_SOURCE_ROOT
-if (!source || !process.env.DSH_RABI_PLUGIN_ROOT) throw new Error('Set DSH_SOURCE_ROOT and DSH_RABI_PLUGIN_ROOT')
+if (!source) throw new Error('Set DSH_SOURCE_ROOT')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const temporary = []
 try {
